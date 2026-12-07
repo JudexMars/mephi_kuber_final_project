@@ -1,0 +1,52 @@
+alertmanager:
+  enabled: false
+kube-state-metrics:
+  enabled: false
+prometheus-node-exporter:
+  enabled: false
+prometheus-pushgateway:
+  enabled: false
+configmapReload:
+  prometheus:
+    enabled: false
+server:
+  image:
+    repository: docker.io/prom/prometheus
+  global:
+    scrape_interval: 5s
+    scrape_timeout: 4s
+    evaluation_interval: 10s
+  retention: 2d
+  resources:
+    requests: {cpu: 100m, memory: 192Mi}
+    limits: {cpu: 750m, memory: 512Mi}
+  persistentVolume:
+    enabled: true
+    size: 2Gi
+  nodeSelector:
+    kubernetes.io/hostname: final-project
+scrapeConfigs:
+  kubernetes-api-servers: {enabled: false}
+  kubernetes-nodes: {enabled: false}
+  kubernetes-nodes-cadvisor: {enabled: false}
+  kubernetes-service-endpoints: {enabled: false}
+  kubernetes-service-endpoints-slow: {enabled: false}
+  prometheus-pushgateway: {enabled: false}
+  kubernetes-services: {enabled: false}
+  kubernetes-pods: {enabled: false}
+  kubernetes-pods-slow: {enabled: false}
+extraScrapeConfigs: |
+  - job_name: sentiment
+    metrics_path: /actuator/prometheus
+    kubernetes_sd_configs:
+      - role: pod
+        namespaces:
+          names: [sentiment]
+    relabel_configs:
+      - source_labels: [__meta_kubernetes_pod_label_app, __meta_kubernetes_pod_phase, __meta_kubernetes_pod_container_port_number]
+        regex: 'sentiment;Running;8080'
+        action: keep
+      - source_labels: [__meta_kubernetes_pod_name]
+        target_label: instance
+      - source_labels: [__meta_kubernetes_pod_label_app]
+        target_label: application

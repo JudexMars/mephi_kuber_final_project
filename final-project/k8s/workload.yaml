@@ -1,0 +1,41 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: sentiment
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: sentiment
+  namespace: sentiment
+spec:
+  replicas: 3
+  selector:
+    matchLabels: {app: sentiment}
+  template:
+    metadata:
+      labels: {app: sentiment}
+    spec:
+      containers:
+        - name: sentiment
+          image: sentiment:1.0.0
+          imagePullPolicy: IfNotPresent
+          ports:
+            - {name: http, containerPort: 8080}
+          env:
+            - name: MANAGEMENT_TRACING_SAMPLING_PROBABILITY
+              value: "1.0"
+            - name: MANAGEMENT_ZIPKIN_TRACING_ENDPOINT
+              value: http://jaeger.telemetry:9411/api/v2/spans
+          resources:
+            requests: {cpu: 100m, memory: 160Mi}
+            limits: {cpu: 500m, memory: 320Mi}
+          readinessProbe:
+            httpGet: {path: /actuator/health, port: http}
+            periodSeconds: 5
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels: {app: sentiment}

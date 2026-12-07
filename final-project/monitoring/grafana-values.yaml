@@ -1,0 +1,46 @@
+persistence:
+  enabled: true
+  size: 1Gi
+nodeSelector:
+  kubernetes.io/hostname: final-project
+resources:
+  requests: {cpu: 100m, memory: 192Mi}
+  limits: {cpu: 750m, memory: 512Mi}
+initChownData:
+  enabled: false
+securityContext:
+  runAsNonRoot: true
+  runAsUser: 472
+  runAsGroup: 472
+  fsGroup: 472
+grafana.ini:
+  analytics:
+    reporting_enabled: false
+    check_for_updates: false
+  users:
+    default_theme: light
+datasources:
+  datasources.yaml:
+    apiVersion: 1
+    datasources:
+      - name: Prometheus
+        uid: prom
+        type: prometheus
+        access: proxy
+        url: http://prometheus-server.monitoring.svc.cluster.local
+        isDefault: true
+        jsonData: {timeInterval: 5s}
+      - name: Elasticsearch
+        uid: es
+        type: elasticsearch
+        access: proxy
+        url: http://elasticsearch.telemetry:9200
+        jsonData:
+          index: sentiment-logs-*
+          timeField: '@timestamp'
+          logMessageField: message
+      - name: Jaeger
+        uid: jaeger
+        type: jaeger
+        access: proxy
+        url: http://jaeger.telemetry:16686

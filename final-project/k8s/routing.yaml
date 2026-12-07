@@ -1,0 +1,28 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: sentiment
+  namespace: sentiment
+spec:
+  type: LoadBalancer
+  selector: {app: sentiment}
+  ports:
+    - {name: http, port: 8080, targetPort: http}
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: sentiment
+  namespace: sentiment
+spec:
+  ingressClassName: nginx
+  rules:
+    - host: sentiment.test
+      http:
+        paths:
+          - path: /api
+            pathType: Prefix
+            backend:
+              service:
+                name: sentiment
+                port: {name: http}

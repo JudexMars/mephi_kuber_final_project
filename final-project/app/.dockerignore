@@ -1,0 +1,4 @@
+*
+!target/
+target/*
+!target/sentiment-1.0.0.jar
